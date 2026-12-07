@@ -25,8 +25,10 @@ const SCHEMA = {
     parent_email: { type: "string", description: "Parent/guardian email. Empty string if missing/unreadable." },
     parent_cell: { type: "string", description: "Parent/guardian cell, formatted (XXX) XXX-XXXX. Empty string if missing/unreadable." },
     parent_relation: { type: "string", description: "Parent/guardian relationship to the participant, e.g. Mother, Father, Grandmother. Empty string if missing/unreadable." },
+    program_name: { type: "string", description: "Program name written on the form, matched to a known program when possible. Empty string if not written." },
+    year: { type: "string", description: "4-digit program year written on the form. Empty string if not written." },
   },
-  required: ["first_name", "last_name", "dob", "cell_phone", "email", "address", "parent_name", "parent_email", "parent_cell", "parent_relation"],
+  required: ["first_name", "last_name", "dob", "cell_phone", "email", "address", "parent_name", "parent_email", "parent_cell", "parent_relation", "program_name", "year"],
   additionalProperties: false,
 };
 
@@ -46,6 +48,11 @@ Some forms also have a Parent/Guardian section. If present, extract:
 - parent_relation — their relationship to the participant (e.g. "Father").
 Contact details written in the Parent/Guardian section belong ONLY in the parent_* fields — do not copy them into the participant's email or cell_phone. If the form has no Parent/Guardian section, return "" for all parent_* fields.
 
+Some forms also say which program and year the participant attended:
+- program_name — the program name, if written. If it clearly refers to one of the known programs listed below (allowing for misspellings, abbreviations, or "2" vs "II"), return that known name EXACTLY as listed. Otherwise transcribe it as written.
+- year — the 4-digit year of the program, if written (e.g. "2013"; expand "'13" to "2013"). This is NOT the date of birth.
+If the form doesn't state a program or year, return "" for it.
+
 Transcribe exactly what is written. If a field is blank, missing, or you cannot read it confidently, return an empty string "" for it. Do NOT guess.`;
 
 const client = new Anthropic(); // reads ANTHROPIC_API_KEY from the environment
@@ -57,6 +64,7 @@ export async function POST(req: Request) {
 
   let bytes: ArrayBuffer;
   let mediaType = "image/jpeg";
+  let programs: string[] = [];
   try {
     const form = await req.formData();
     const file = form.get("image");
@@ -64,6 +72,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "No image provided" }, { status: 400 });
     }
     if (file.type) mediaType = file.type;
+    try {
+      const raw = JSON.parse(String(form.get("programs") ?? "[]"));
+      if (Array.isArray(raw)) programs = raw.filter((p) => typeof p === "string").slice(0, 200);
+    } catch {
+      /* no known-program list; Claude just transcribes */
+    }
     bytes = await file.arrayBuffer();
   } catch {
     return NextResponse.json({ error: "Bad request" }, { status: 400 });
@@ -84,7 +98,10 @@ export async function POST(req: Request) {
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: mediaType, data: b64 } },
-            { type: "text", text: PROMPT },
+            {
+              type: "text",
+              text: `${PROMPT}\n\nKnown programs:\n${programs.map((p) => `- ${p}`).join("\n") || "(none)"}`,
+            },
           ],
         },
       ],

@@ -15,6 +15,8 @@ type FieldDef = {
   placeholder?: string;
 };
 
+const ADD_NEW = "__add_new__";
+
 const PARTICIPANT_FIELDS: FieldDef[] = [
   { key: "first_name", label: "First name" },
   { key: "last_name", label: "Last name" },
@@ -34,6 +36,8 @@ const PARENT_FIELDS: FieldDef[] = [
 export default function ConfirmScreen({
   fields,
   batch,
+  programs,
+  onAddProgram,
   image,
   onSaved,
   onRescan,
@@ -41,14 +45,23 @@ export default function ConfirmScreen({
 }: {
   fields: ExtractedFields;
   batch: Batch;
+  programs: string[];
+  onAddProgram: (name: string) => Promise<void> | void;
   image: Blob;
   onSaved: () => void;
   onRescan: () => void;
   onChangeBatch: () => void;
 }) {
   const [vals, setVals] = useState<ExtractedFields>(fields);
-  const [program, setProgram] = useState(batch.program);
-  const [year, setYear] = useState<number>(batch.year);
+  // Program/year written on the form win over the batch defaults.
+  const formYear = /^\d{4}$/.test(fields.year?.trim() ?? "") ? Number(fields.year.trim()) : 0;
+  const [program, setProgram] = useState(fields.program_name?.trim() || batch.program);
+  const [year, setYear] = useState<number>(formYear || batch.year);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  // A program read off the form that isn't in the list yet still gets an option.
+  const programOptions = programs.includes(program) || !program ? programs : [...programs, program];
+  const differsFromBatch = program !== batch.program || year !== batch.year;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPhoto, setShowPhoto] = useState(false);
@@ -78,6 +91,7 @@ export default function ConfirmScreen({
     setSaving(true);
     setError(null);
     try {
+      if (!programs.includes(program.trim())) await onAddProgram(program.trim());
       const res = await fetch("/api/save", {
         method: "POST",
         headers: { "content-type": "application/json", ...authHeader() },
@@ -151,11 +165,47 @@ export default function ConfirmScreen({
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="Program">
-            <input
-              value={program}
-              onChange={(e) => setProgram(e.target.value)}
-              className={inputClass(program)}
-            />
+            {adding ? (
+              <div className="flex items-stretch gap-1">
+                <input
+                  autoFocus
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="New program"
+                  className={`min-w-0 flex-1 ${inputClass(newName)}`}
+                />
+                <button
+                  onClick={() => {
+                    if (newName.trim()) setProgram(newName.trim());
+                    setAdding(false);
+                  }}
+                  className="rounded-lg bg-neutral-900 px-2 text-sm font-medium text-white"
+                >
+                  OK
+                </button>
+              </div>
+            ) : (
+              <select
+                value={program}
+                onChange={(e) => {
+                  if (e.target.value === ADD_NEW) {
+                    setNewName("");
+                    setAdding(true);
+                  } else setProgram(e.target.value);
+                }}
+                className={`${inputClass(program)}${program ? " bg-white" : ""}`}
+              >
+                <option value="" disabled>
+                  Select…
+                </option>
+                {programOptions.map((p) => (
+                  <option key={p} value={p}>
+                    {programs.includes(p) ? p : `${p} (new)`}
+                  </option>
+                ))}
+                <option value={ADD_NEW}>➕ Add a new program…</option>
+              </select>
+            )}
           </Field>
           <Field label="Year">
             <input
@@ -167,6 +217,12 @@ export default function ConfirmScreen({
             />
           </Field>
         </div>
+
+        {differsFromBatch && (
+          <p className="-mt-2 text-xs text-neutral-500">
+            Differs from this batch ({batch.program} · {batch.year}) — just for this form.
+          </p>
+        )}
 
         {PARTICIPANT_FIELDS.map(renderField)}
 

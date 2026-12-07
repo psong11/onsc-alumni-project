@@ -16,4 +16,7 @@ export type ExtractedFields = {
   parent_email: string;
   parent_cell: string;
   parent_relation: string;
+  // Only when written on the form; the confirm screen falls back to the batch.
+  program_name: string;
+  year: string;
 };

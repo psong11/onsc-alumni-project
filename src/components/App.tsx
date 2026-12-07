@@ -58,6 +58,7 @@ export default function App() {
       try {
         const form = new FormData();
         form.append("image", captured, "form.jpg");
+        form.append("programs", JSON.stringify(programs ?? []));
         const res = await fetch("/api/extract", {
           method: "POST",
           headers: authHeader(),
@@ -82,6 +83,8 @@ export default function App() {
       cancelled = true;
       ctrl.abort(); // e.g. volunteer hit Cancel while it was reading
     };
+    // programs is read at send time only; a list change shouldn't re-extract.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [captured, attempt]);
 
   const handleAuthed = (t: string) => {
@@ -192,6 +195,8 @@ export default function App() {
     <ConfirmScreen
       fields={fields}
       batch={batch}
+      programs={programs}
+      onAddProgram={handleAddProgram}
       image={captured}
       onSaved={rescan}
       onRescan={rescan}
