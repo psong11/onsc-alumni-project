@@ -27,6 +27,7 @@ const HEADER = [
   "Parent/Guardian Email",
   "Parent/Guardian Cell Phone",
   "Parent/Guardian Relation",
+  "Scanned By",
 ];
 
 type SaveBody = { fields?: Partial<ExtractedFields>; batch?: Partial<Batch> };
@@ -59,6 +60,12 @@ export async function POST(req: Request) {
   if (!b.program?.trim() || !b.year) {
     return NextResponse.json({ error: "Missing batch program/year." }, { status: 400 });
   }
+  if (!b.scanned_by?.trim()) {
+    return NextResponse.json(
+      { error: "Missing volunteer name. Tap Change batch and enter your name." },
+      { status: 400 },
+    );
+  }
 
   const row = [
     f.first_name!.trim(),
@@ -74,6 +81,7 @@ export async function POST(req: Request) {
     f.parent_email?.trim() ?? "",
     f.parent_cell?.trim() ?? "",
     f.parent_relation?.trim() ?? "",
+    b.scanned_by.trim().slice(0, 100),
   ];
 
   try {

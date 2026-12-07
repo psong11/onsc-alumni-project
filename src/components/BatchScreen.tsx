@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Batch } from "@/lib/types";
 
 const ADD_NEW = "__add_new__";
 const EARLIEST_YEAR = 2005;
+const NAME_KEY = "onsc.scannedBy"; // the volunteer's own name, remembered on this device
 
 export default function BatchScreen({
   programs,
@@ -28,6 +29,11 @@ export default function BatchScreen({
   const [year, setYear] = useState<number | "">("");
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
+  const [scannedBy, setScannedBy] = useState("");
+
+  useEffect(() => {
+    setScannedBy(localStorage.getItem(NAME_KEY) ?? "");
+  }, []);
 
   function handleProgramSelect(value: string) {
     if (value === ADD_NEW) {
@@ -46,7 +52,7 @@ export default function BatchScreen({
     setAdding(false);
   }
 
-  const canStart = program !== "" && year !== "";
+  const canStart = program !== "" && year !== "" && scannedBy.trim() !== "";
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col gap-6 p-6">
@@ -66,6 +72,18 @@ export default function BatchScreen({
       </section>
 
       <div className="flex flex-col gap-4">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">Your name</span>
+          <input
+            value={scannedBy}
+            onChange={(e) => setScannedBy(e.target.value)}
+            placeholder="Who is scanning?"
+            autoComplete="name"
+            className="w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-base outline-none focus:border-neutral-900"
+          />
+          <span className="text-xs text-neutral-500">Saved with each form so ONSC knows who entered it.</span>
+        </label>
+
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">Program</span>
           {adding ? (
@@ -130,7 +148,12 @@ export default function BatchScreen({
       </div>
 
       <button
-        onClick={() => canStart && onStart({ program, year: year as number })}
+        onClick={() => {
+          if (!canStart) return;
+          const name = scannedBy.trim();
+          localStorage.setItem(NAME_KEY, name);
+          onStart({ program, year: year as number, scanned_by: name });
+        }}
         disabled={!canStart}
         className="mt-2 w-full rounded-xl bg-neutral-900 px-4 py-3.5 text-lg font-medium text-white disabled:opacity-40"
       >

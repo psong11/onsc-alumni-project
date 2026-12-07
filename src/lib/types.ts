@@ -1,6 +1,7 @@
 export type Batch = {
   program: string;
   year: number;
+  scanned_by: string; // volunteer's name, written to every row for an audit trail
 };
 
 // The per-person fields extracted from one registration form.

@@ -22,7 +22,8 @@ export default function PasscodeScreen({
         body: JSON.stringify({ passcode: value }),
       });
       if (!res.ok) {
-        setError("Incorrect passcode.");
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(res.status === 429 && data.error ? data.error : "Incorrect passcode.");
         setLoading(false);
         return;
       }

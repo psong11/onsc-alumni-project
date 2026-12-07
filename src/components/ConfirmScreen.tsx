@@ -97,7 +97,7 @@ export default function ConfirmScreen({
         headers: { "content-type": "application/json", ...authHeader() },
         body: JSON.stringify({
           fields: vals,
-          batch: { program: program.trim(), year },
+          batch: { program: program.trim(), year, scanned_by: batch.scanned_by },
         }),
       });
       if (!res.ok) {
