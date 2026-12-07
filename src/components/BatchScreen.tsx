@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import type { Batch } from "@/lib/types";
 
 const ADD_NEW = "__add_new__";
@@ -159,6 +160,12 @@ export default function BatchScreen({
       >
         Start scanning →
       </button>
+
+      <footer className="mt-auto border-t border-neutral-200 pt-3 text-center">
+        <Link href="/legal" className="text-xs text-neutral-400 hover:text-neutral-600">
+          Privacy &amp; legal
+        </Link>
+      </footer>
     </main>
   );
 }

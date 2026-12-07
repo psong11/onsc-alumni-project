@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 export default function PasscodeScreen({
   onAuthed,
@@ -62,6 +63,9 @@ export default function PasscodeScreen({
           {loading ? "Checking…" : "Enter"}
         </button>
       </form>
+      <Link href="/legal" className="text-xs text-neutral-400 hover:text-neutral-600">
+        Privacy &amp; legal
+      </Link>
     </main>
   );
 }
