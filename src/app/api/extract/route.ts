@@ -21,8 +21,12 @@ const SCHEMA = {
     cell_phone: { type: "string", description: "CELL number only, formatted (XXX) XXX-XXXX. Empty string if missing/unreadable." },
     email: { type: "string", description: "Email address. Empty string if missing/unreadable." },
     address: { type: "string", description: "Full mailing address on one line: street, city, ST ZIP. Empty string if missing/unreadable." },
+    parent_name: { type: "string", description: "Parent/guardian full name. Empty string if missing/unreadable." },
+    parent_email: { type: "string", description: "Parent/guardian email. Empty string if missing/unreadable." },
+    parent_cell: { type: "string", description: "Parent/guardian cell, formatted (XXX) XXX-XXXX. Empty string if missing/unreadable." },
+    parent_relation: { type: "string", description: "Parent/guardian relationship to the participant, e.g. Mother, Father, Grandmother. Empty string if missing/unreadable." },
   },
-  required: ["first_name", "last_name", "dob", "cell_phone", "email", "address"],
+  required: ["first_name", "last_name", "dob", "cell_phone", "email", "address", "parent_name", "parent_email", "parent_cell", "parent_relation"],
   additionalProperties: false,
 };
 
@@ -34,6 +38,13 @@ Extract these fields for the single participant on the form:
 - cell_phone — the CELL number ONLY. The form has separate Home / Work / Cell / Other number fields; ignore every one except Cell. Format as (XXX) XXX-XXXX.
 - email — the email address.
 - address — combine Mailing Address, City, State, and ZIP into a single line: "street, city, ST ZIP".
+
+Some forms also have a Parent/Guardian section. If present, extract:
+- parent_name — the parent/guardian's full name.
+- parent_email — the email written in the parent/guardian section.
+- parent_cell — the parent/guardian's cell number, formatted (XXX) XXX-XXXX.
+- parent_relation — their relationship to the participant (e.g. "Father").
+Contact details written in the Parent/Guardian section belong ONLY in the parent_* fields — do not copy them into the participant's email or cell_phone. If the form has no Parent/Guardian section, return "" for all parent_* fields.
 
 Transcribe exactly what is written. If a field is blank, missing, or you cannot read it confidently, return an empty string "" for it. Do NOT guess.`;
 

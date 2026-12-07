@@ -12,4 +12,8 @@ export type ExtractedFields = {
   cell_phone: string;
   email: string;
   address: string;
+  parent_name: string;
+  parent_email: string;
+  parent_cell: string;
+  parent_relation: string;
 };

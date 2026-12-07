@@ -66,6 +66,17 @@ export async function appendRows(
   );
 }
 
+/** Overwrite a range, e.g. "Entries!A1". */
+export async function updateValues(
+  range: string,
+  rows: (string | number)[][],
+): Promise<void> {
+  await api(
+    `/values/${encodeURIComponent(range)}?valueInputOption=RAW`,
+    { method: "PUT", body: JSON.stringify({ values: rows }) },
+  );
+}
+
 async function listTabs(): Promise<string[]> {
   const data = await api<{ sheets?: { properties: { title: string } }[] }>(
     `?fields=sheets.properties.title`,
@@ -78,7 +89,8 @@ async function listTabs(): Promise<string[]> {
 const ensured = new Set<string>();
 
 /**
- * Ensure a tab exists; if a header is given, write it when the tab is empty.
+ * Ensure a tab exists; if a header is given, write it when the tab is empty and
+ * rewrite row 1 when it differs (so renamed/added columns reach existing tabs).
  * Safe to call before every read/write — does real work only once per process.
  */
 export async function ensureTab(title: string, header?: string[]): Promise<void> {
@@ -91,8 +103,10 @@ export async function ensureTab(title: string, header?: string[]): Promise<void>
     });
     if (header) await appendRows(title, [header]);
   } else if (header) {
-    const first = await getValues(`${title}!A1:A1`);
-    if (first.length === 0) await appendRows(title, [header]);
+    const [row1 = []] = await getValues(`${title}!1:1`);
+    if (row1.length === 0) await appendRows(title, [header]);
+    else if (row1.join("\u0000") !== header.join("\u0000"))
+      await updateValues(`${title}!A1`, [header]);
   }
   ensured.add(title);
 }

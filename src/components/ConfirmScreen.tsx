@@ -4,22 +4,31 @@ import { useEffect, useMemo, useState } from "react";
 import { authHeader } from "@/lib/session";
 import type { Batch, ExtractedFields } from "@/lib/types";
 
-// Step after extraction: the volunteer verifies the 6 read fields against the
+// Step after extraction: the volunteer verifies the read fields against the
 // photo, fills any blanks Claude left, and saves. program/year are carried in
 // from the batch (editable here in case a single form deviates).
 
-const FIELDS: {
+type FieldDef = {
   key: keyof ExtractedFields;
   label: string;
   type?: string;
   placeholder?: string;
-}[] = [
+};
+
+const PARTICIPANT_FIELDS: FieldDef[] = [
   { key: "first_name", label: "First name" },
   { key: "last_name", label: "Last name" },
-  { key: "dob", label: "Date of birth", placeholder: "YYYY-MM-DD" },
-  { key: "cell_phone", label: "Cell phone", type: "tel", placeholder: "(XXX) XXX-XXXX" },
-  { key: "email", label: "Email", type: "email" },
+  { key: "dob", label: "Participant date of birth", placeholder: "YYYY-MM-DD" },
+  { key: "cell_phone", label: "Participant cell phone", type: "tel", placeholder: "(XXX) XXX-XXXX" },
+  { key: "email", label: "Participant email", type: "email" },
   { key: "address", label: "Address" },
+];
+
+const PARENT_FIELDS: FieldDef[] = [
+  { key: "parent_name", label: "Name" },
+  { key: "parent_email", label: "Email", type: "email" },
+  { key: "parent_cell", label: "Cell phone", type: "tel", placeholder: "(XXX) XXX-XXXX" },
+  { key: "parent_relation", label: "Relation", placeholder: "e.g. Mother" },
 ];
 
 export default function ConfirmScreen({
@@ -52,7 +61,9 @@ export default function ConfirmScreen({
   }, [image]);
 
   const hasName = vals.first_name.trim() !== "" && vals.last_name.trim() !== "";
-  const hasContact = vals.email.trim() !== "" || vals.cell_phone.trim() !== "";
+  const hasContact = [vals.email, vals.cell_phone, vals.parent_email, vals.parent_cell].some(
+    (v) => v.trim() !== "",
+  );
   const valid = useMemo(
     () => hasName && hasContact && program.trim() !== "" && !!year,
     [hasName, hasContact, program, year],
@@ -84,6 +95,22 @@ export default function ConfirmScreen({
       setError(e instanceof Error ? e.message : "Save failed");
       setSaving(false);
     }
+  }
+
+  function renderField(f: FieldDef) {
+    return (
+      <Field key={f.key} label={f.label}>
+        <input
+          type={f.type ?? "text"}
+          value={vals[f.key] ?? ""}
+          placeholder={f.placeholder}
+          onChange={(e) => set(f.key, e.target.value)}
+          autoCapitalize={f.type === "email" ? "none" : "words"}
+          autoCorrect="off"
+          className={inputClass(vals[f.key] ?? "")}
+        />
+      </Field>
+    );
   }
 
   return (
@@ -141,23 +168,16 @@ export default function ConfirmScreen({
           </Field>
         </div>
 
-        {FIELDS.map((f) => (
-          <Field key={f.key} label={f.label}>
-            <input
-              type={f.type ?? "text"}
-              value={vals[f.key]}
-              placeholder={f.placeholder}
-              onChange={(e) => set(f.key, e.target.value)}
-              autoCapitalize={f.key === "email" ? "none" : "words"}
-              autoCorrect="off"
-              className={inputClass(vals[f.key])}
-            />
-          </Field>
-        ))}
+        {PARTICIPANT_FIELDS.map(renderField)}
+
+        <h2 className="pt-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+          Parent / guardian
+        </h2>
+        {PARENT_FIELDS.map(renderField)}
 
         {!valid && (
           <p className="text-sm text-amber-600">
-            Need first + last name and at least one of email or cell phone.
+            Need first + last name and at least one email or cell phone.
           </p>
         )}
         {error && <p className="text-sm text-red-600">{error}</p>}

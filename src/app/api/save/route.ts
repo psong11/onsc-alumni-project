@@ -10,16 +10,23 @@ import type { Batch, ExtractedFields } from "@/lib/types";
 export const maxDuration = 30;
 
 const DATA_TAB = "Entries";
+// Parent/guardian columns were added after launch, so they go at the END —
+// rows saved before then stay aligned (their parent cells are just blank).
+// ensureTab rewrites row 1 whenever it differs, so relabels apply to old tabs.
 const HEADER = [
   "First Name",
   "Last Name",
-  "DOB",
-  "Cell Phone",
-  "Email",
+  "Participant DOB",
+  "Participant Cell Phone",
+  "Participant Email",
   "Address",
   "Program",
   "Year",
   "Saved At",
+  "Parent/Guardian Name",
+  "Parent/Guardian Email",
+  "Parent/Guardian Cell Phone",
+  "Parent/Guardian Relation",
 ];
 
 type SaveBody = { fields?: Partial<ExtractedFields>; batch?: Partial<Batch> };
@@ -40,10 +47,12 @@ export async function POST(req: Request) {
   const b = body.batch ?? {};
 
   const hasName = !!f.first_name?.trim() && !!f.last_name?.trim();
-  const hasContact = !!f.email?.trim() || !!f.cell_phone?.trim();
+  const hasContact = [f.email, f.cell_phone, f.parent_email, f.parent_cell].some(
+    (v) => !!v?.trim(),
+  );
   if (!hasName || !hasContact) {
     return NextResponse.json(
-      { error: "First + last name and at least one contact are required." },
+      { error: "First + last name and at least one email or cell phone are required." },
       { status: 400 },
     );
   }
@@ -61,6 +70,10 @@ export async function POST(req: Request) {
     b.program.trim(),
     b.year,
     new Date().toISOString(),
+    f.parent_name?.trim() ?? "",
+    f.parent_email?.trim() ?? "",
+    f.parent_cell?.trim() ?? "",
+    f.parent_relation?.trim() ?? "",
   ];
 
   try {
