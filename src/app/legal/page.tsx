@@ -13,11 +13,11 @@ export const metadata: Metadata = {
 const LAST_UPDATED = "December 6, 2026";
 
 const FLOW = [
-  ["Volunteer photographs a form", "An ONSC volunteer photographs a paper registration form from ONSC's own archive. The photo stays in the app's memory and is never saved to the phone's photo library."],
+  ["Volunteer photographs a form", "An ONSC volunteer photographs a paper registration form from ONSC's own archive. The photo is never saved to the phone's photo library or storage. It exists only in the open app, only while that one form is on screen, and is erased when the volunteer saves, retakes, cancels, or closes or refreshes the page."],
   ["Photo goes to the app's server", "Sent over an encrypted (HTTPS) connection to the app's server, hosted on Vercel. The server does not save it."],
   ["Claude reads the form", "The server sends the photo to Anthropic's Claude API, which returns the handwritten fields as text."],
   ["Volunteer checks every field", "The volunteer sees what Claude read, fixes mistakes, and only then taps Save."],
-  ["One row lands in ONSC's Google Sheet", "The Sheet is the only place the information is kept. The photo is discarded."],
+  ["One row lands in ONSC's Google Sheet", "The Sheet is the only place the information is kept. The photo is erased from the app as soon as the form is saved."],
 ] as const;
 
 const FIELDS = [
@@ -61,14 +61,13 @@ const RISKS = [
   ["A spreadsheet of children's information leaks", "Many families' contact details sit in one file; a bad sharing link would expose all of it."],
   ["Someone who shouldn't gets into the app", "They could scan forms or add bad rows. They could not see saved records: the app has no screen that shows them."],
   ["An outside company sees the forms", "Anthropic, Vercel and Google each handle the data on ONSC's behalf."],
-  ["The AI misreads handwriting", "A wrong email or birth date ends up in ONSC's records."],
 ] as const;
 
 const DONE: { group: string; items: string[] }[] = [
   {
     group: "Keeping as little as possible",
     items: [
-      "No database and no photo storage. The Google Sheet is the only copy; photos are discarded after reading.",
+      "No database and no photo storage. The Google Sheet is the only copy; each photo is erased from the app once its form is saved.",
       "Photos never go to the phone's camera roll.",
       "Only the fields listed above are saved. Anything else on the form (medical notes, signatures, emergency contacts) is not written down.",
       "The app's server logs never contain names, contact details or photos.",
@@ -89,7 +88,7 @@ const DONE: { group: string; items: string[] }[] = [
     group: "Outside companies",
     items: [
       "Claude is used through Anthropic's paid business API, not the consumer chat app. Under Anthropic's commercial terms, forms are not used to train its AI.",
-      "Anthropic deletes the photos and results from its systems within 30 days.",
+      "Anthropic deletes the photos and results from its systems within 30 days (no law requires this; it is Anthropic's own published retention practice for business customers, Anthropic Privacy Center, updated July 1, 2026).",
       "Anthropic's Data Processing Addendum limits it to processing the data only to provide the service, and requires notice within 48 hours of a breach it discovers.",
       "Usage runs on a separate ONSC account key, so ONSC's AI usage and cost are tracked on their own.",
     ],
@@ -126,7 +125,7 @@ const GAPS: { title: string; detail: string; next: string }[] = [
   },
   {
     title: "Anthropic keeps photos for up to 30 days",
-    detail: "Each photo, including anything else written on the form (such as medical notes or signatures), sits on Anthropic's systems for up to 30 days before deletion. Same-day deletion (“zero data retention”) requires Anthropic's approval.",
+    detail: "Each photo, including anything else written on the form (such as medical notes or signatures), sits on Anthropic's systems for up to 30 days before deletion. Anything Anthropic's automated safety checks flag can be kept up to 2 years, which is unlikely for a registration form. Same-day deletion (“zero data retention”) requires Anthropic's approval.",
     next: "Decide whether 30 days is acceptable, or request zero data retention.",
   },
   {
