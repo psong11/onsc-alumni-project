@@ -50,6 +50,7 @@ export default function App() {
   useEffect(() => {
     if (!captured) return;
     let cancelled = false;
+    const ctrl = new AbortController();
     setExtracting(true);
     setExtractError(null);
     setFields(null);
@@ -61,6 +62,7 @@ export default function App() {
           method: "POST",
           headers: authHeader(),
           body: form,
+          signal: ctrl.signal,
         });
         if (!res.ok) {
           const msg = (await res.json().catch(() => ({})))?.error || "Extraction failed";
@@ -78,6 +80,7 @@ export default function App() {
     })();
     return () => {
       cancelled = true;
+      ctrl.abort(); // e.g. volunteer hit Cancel while it was reading
     };
   }, [captured, attempt]);
 
@@ -91,6 +94,7 @@ export default function App() {
     setCaptured(null);
     setFields(null);
     setExtractError(null);
+    setExtracting(false);
   };
 
   const lock = () => {
@@ -152,6 +156,12 @@ export default function App() {
       <main className="flex min-h-dvh flex-col items-center justify-center gap-3 text-neutral-500">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-900" />
         <p>Reading the form…</p>
+        <button
+          onClick={rescan}
+          className="mt-4 rounded-xl border border-neutral-300 px-6 py-3 text-base font-medium text-neutral-700"
+        >
+          Cancel
+        </button>
       </main>
     );
   }
