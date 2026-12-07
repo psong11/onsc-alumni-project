@@ -51,16 +51,19 @@ export default function BatchScreen({
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col gap-6 p-6">
       <header className="flex items-center justify-between pt-2">
-        <h1 className="text-xl font-semibold">Start a batch</h1>
+        <h1 className="text-xl font-semibold">Home</h1>
         <button onClick={onLock} className="text-sm text-neutral-400">
           Lock
         </button>
       </header>
 
-      <p className="text-sm text-neutral-500">
-        Set the program and year for this stack of forms. They&rsquo;ll auto-fill
-        on every scan until you change the batch.
-      </p>
+      <section className="flex flex-col gap-1.5">
+        <h2 className="text-base font-semibold">Start a batch</h2>
+        <p className="text-sm text-neutral-500">
+          Set the program and year for this stack of forms. They&rsquo;ll auto-fill
+          on every scan until you change the batch.
+        </p>
+      </section>
 
       <div className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5">
